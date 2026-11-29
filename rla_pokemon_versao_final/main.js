@@ -45,6 +45,46 @@ let vidaHeroi = 0;
 
 // 2) MENUS (Benito)
 
+function menuPrincipal() {
+  let opcao = "";
+
+  while (opcao != "0") {
+    console.log(`
+===== MENU PRINCIPAL =====
+1 - Jogar
+2 - Ver histórico
+3 - Relatório
+4 - Renomear jogador
+5 - Remover partida
+0 - Sair`);
+
+    opcao = prompt("Escolha uma opção: ");
+
+    switch (opcao) {
+      case "1":
+        jogar();
+        break;
+      case "2":
+        console.log("Histórico em construção.");
+        break;
+      case "3":
+        console.log("Relatório em construção.");
+        break;
+      case "4":
+        console.log("Renomear em construção.");
+        break;
+      case "5":
+        console.log("Remover em construção.");
+        break;
+      case "0":
+        console.log("OBRIGADO POR JOGAR! ATÉ A PRÓXIMA JORNADA POKÉMON!");
+        break;
+      default:
+        console.log("Opção inválida, tente novamente.");
+    }
+  }
+}
+
 function escolherPersonagem() {
   for (let i = 0; i < herois.length; i++) {
     console.log(`${i + 1} - ${herois[i]}`);
@@ -464,24 +504,4 @@ function jogar() {
 // ==========================================================
 
 mostrarAbertura();
-
-let decisao = prompt("Deseja continuar ? ");
-
-if (decisao == "Sim" || decisao == "sim" || decisao == "SIM") {
-  let jogarDeNovo = true;
-
-  while (jogarDeNovo == true) {
-    jogar();
-
-    let outra = prompt("Jogar de novo? (sim/nao) ");
-    if (outra == "Sim" || outra == "sim" || outra == "SIM") {
-      jogarDeNovo = true;
-    } else {
-      jogarDeNovo = false;
-    }
-  }
-
-  console.log("OBRIGADO POR JOGAR! ATÉ A PRÓXIMA JORNADA POKÉMON!");
-} else {
-  console.log("DEPOIS VOCÊ CONTINUA COM SUA JORNADA POKÉMON!");
-}
+menuPrincipal();
