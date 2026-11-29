@@ -40,8 +40,12 @@ let VALOR_CURA = 30;
 let CURAS_POR_BATALHA = 2;
 let RECUPERACAO_ENTRE_BATALHAS = 30;
 
-// Vida ATUAL
-let vidaHeroi = 0;
+// histórico de partidas (arrays)
+let historicoNomes = [];
+let historicoHerois = [];
+let historicoResultados = [];
+let historicoTurnos = [];
+let totalPartidas = 0;
 
 // 2) MENUS (Benito)
 
@@ -65,16 +69,16 @@ function menuPrincipal() {
         jogar();
         break;
       case "2":
-        console.log("Histórico em construção.");
+        mostrarHistorico();
         break;
       case "3":
-        console.log("Relatório em construção.");
+        mostrarRelatorio();
         break;
       case "4":
-        console.log("Renomear em construção.");
+        renomearJogador();
         break;
       case "5":
-        console.log("Remover em construção.");
+        removerPartida();
         break;
       case "0":
         console.log("OBRIGADO POR JOGAR! ATÉ A PRÓXIMA JORNADA POKÉMON!");
@@ -184,14 +188,13 @@ function sortearAtaque(ataques) {
 function vantagemDeTipo(tipoAtacante, tipoDefensor) {
   if (tipoAtacante == "Fogo" && tipoDefensor == "Planta") {
     return 1.5;
-  }
-  if (tipoAtacante == "Planta" && tipoDefensor == "Agua") {
+  } else if (tipoAtacante == "Planta" && tipoDefensor == "Agua") {
     return 1.5;
-  }
-  if (tipoAtacante == "Agua" && tipoDefensor == "Fogo") {
+  } else if (tipoAtacante == "Agua" && tipoDefensor == "Fogo") {
     return 1.5;
+  } else {
+    return 1;
   }
-  return 1;
 }
 
 // Decide se o ataque acertou. Devolve o dano final (0 se errou).
@@ -323,12 +326,13 @@ function encontrarNPC(fase) {
 
 // ==========================================================
 // 5) BATALHA
-// Recebe o herói, a fase e a vida com que o vilão ENTRA na luta.
-// Usa e atualiza a variável global vidaHeroi.
-// Devolve true se o jogador venceu, false se perdeu.
+// Recebe o herói, a fase e a vida com que cada um ENTRA na luta.
+// Devolve [vida final do herói, turnos jogados].
+// Vida final 0 = o jogador perdeu.
 // ==========================================================
 
-function batalhar(heroi, fase, vidaInicialVilao) {
+function batalhar(heroi, fase, vidaInicialHeroi, vidaInicialVilao) {
+  let vidaHeroi = vidaInicialHeroi;
   let vidaVilao = vidaInicialVilao;
   let vidaMaxVilao = vidaInicialVilao;
   let curasRestantes = CURAS_POR_BATALHA;
@@ -414,12 +418,13 @@ function batalhar(heroi, fase, vidaInicialVilao) {
   // Fora do laço: descobre quem venceu
   if (vidaHeroi > 0) {
     console.log(`\n${viloes[fase]} foi derrotado!`);
-    return true;
   } else {
     console.log(`\n${herois[heroi]} desmaiou...`);
-    return false;
   }
+
+  return [vidaHeroi, turno - 1];
 }
+
 
 // ==========================================================
 // 6) JOGO COMPLETO (uma partida, do início ao fim)
@@ -427,20 +432,23 @@ function batalhar(heroi, fase, vidaInicialVilao) {
 
 function jogar() {
   console.log("VAMOS COMEÇAR SUA JORNADA!");
+  let nome = lerNome();
   console.log("ESCOLHA SEU PARCEIRO NA SUA JORNADA");
 
   let heroi = escolherPersonagem();
   console.log(`Você escolheu: ${herois[heroi]}`);
   mostrarAtaquesHeroi(heroi);
 
-  // Vida cheia no começo de cada partida (resolve o "Jogar de novo")
-  vidaHeroi = vidasMaxH[heroi];
+  // Vida cheia no começo de cada partida
+  let vidaHeroi = vidasMaxH[heroi];
+  let turnos = 0;
 
   // ---------- FASE 0: Benito + vilão (Arbok) ----------
   let resposta1 = encontrarNPC(0);
 
   if (resposta1 == 3) {
     console.log("\nVocê recusou o desafio. Sua jornada termina aqui...");
+    registrarPartida(nome, heroi, "Desistencia", turnos);
     return;
   }
 
@@ -454,10 +462,13 @@ function jogar() {
     console.log(`${viloes[0]} parece mais forte... (vida ${vidaVilao1})`);
   }
 
-  let venceuVilao = batalhar(heroi, 0, vidaVilao1);
+  let batalha1 = batalhar(heroi, 0, vidaHeroi, vidaVilao1);
+  vidaHeroi = batalha1[0];
+  turnos = turnos + batalha1[1];
 
-  if (venceuVilao == false) {
+  if (vidaHeroi == 0) {
     console.log("\n=== FIM DE JOGO: você foi derrotado pelo vilão. ===");
+    registrarPartida(nome, heroi, "Derrota", turnos);
     return;
   }
 
@@ -472,6 +483,7 @@ function jogar() {
 
   if (resposta2 == 3) {
     console.log("\nVocês fugiram da caverna. O chefão continua solto...");
+    registrarPartida(nome, heroi, "Desistencia", turnos);
     return;
   }
 
@@ -485,10 +497,13 @@ function jogar() {
     console.log(`${viloes[1]} parece mais forte... (vida ${vidaVilao2})`);
   }
 
-  let venceuBoss = batalhar(heroi, 1, vidaVilao2);
+  let batalha2 = batalhar(heroi, 1, vidaHeroi, vidaVilao2);
+  vidaHeroi = batalha2[0];
+  turnos = turnos + batalha2[1];
 
-  if (venceuBoss == false) {
+  if (vidaHeroi == 0) {
     console.log("\n=== FIM DE JOGO: o chefão foi forte demais. ===");
+    registrarPartida(nome, heroi, "Derrota", turnos);
     return;
   }
 
@@ -497,10 +512,123 @@ function jogar() {
    PARABÉNS! VOCÊ DERROTOU ${viloes[1].toUpperCase()}!
    Os Pokémon da caverna estão livres graças a você.
 =========================================`);
+  registrarPartida(nome, heroi, "Vitoria", turnos);
 }
 
 // ==========================================================
-// 7) INÍCIO DO PROGRAMA
+// 7) HISTÓRICO DE PARTIDAS
+// ==========================================================
+
+function lerNome() {
+  let nome = prompt("Nome do jogador: ");
+
+  while (nome == "" || nome == null) {
+    console.log("Nome inválido, tente novamente.");
+    nome = prompt("Nome do jogador: ");
+  }
+
+  return nome;
+}
+
+function registrarPartida(nome, heroi, resultado, turnos) {
+  historicoNomes[totalPartidas] = nome;
+  historicoHerois[totalPartidas] = herois[heroi];
+  historicoResultados[totalPartidas] = resultado;
+  historicoTurnos[totalPartidas] = turnos;
+  totalPartidas++;
+}
+
+function mostrarHistorico() {
+  if (totalPartidas == 0) {
+    console.log("Nenhuma partida registrada.");
+  }
+
+  for (let i = 0; i < totalPartidas; i++) {
+    console.log(
+      `${i + 1} - ${historicoNomes[i]} | ${historicoHerois[i]} | ${historicoResultados[i]} | Turnos: ${historicoTurnos[i]}`,
+    );
+  }
+}
+
+function escolherPartida() {
+  mostrarHistorico();
+
+  let numero = Number(prompt("Número da partida: "));
+
+  while (isNaN(numero) || numero < 1 || numero > totalPartidas || numero % 1 != 0) {
+    console.log("Partida não encontrada, tente novamente.");
+    numero = Number(prompt("Número da partida: "));
+  }
+
+  return numero - 1;
+}
+
+function renomearJogador() {
+  if (totalPartidas == 0) {
+    console.log("Nenhuma partida registrada.");
+    return;
+  }
+
+  let indice = escolherPartida();
+  historicoNomes[indice] = lerNome();
+  console.log("Jogador renomeado!");
+}
+
+function removerPartida() {
+  if (totalPartidas == 0) {
+    console.log("Nenhuma partida registrada.");
+    return;
+  }
+
+  let indice = escolherPartida();
+
+  // Puxa cada partida seguinte uma posição para trás
+  for (let i = indice; i < totalPartidas - 1; i++) {
+    historicoNomes[i] = historicoNomes[i + 1];
+    historicoHerois[i] = historicoHerois[i + 1];
+    historicoResultados[i] = historicoResultados[i + 1];
+    historicoTurnos[i] = historicoTurnos[i + 1];
+  }
+
+  totalPartidas--;
+  console.log("Partida removida!");
+}
+
+function mostrarRelatorio() {
+  if (totalPartidas == 0) {
+    console.log("Nenhuma partida registrada.");
+    return;
+  }
+
+  let vitorias = 0;
+  let derrotas = 0;
+  let desistencias = 0;
+  let somaTurnos = 0;
+
+  for (let i = 0; i < totalPartidas; i++) {
+    if (historicoResultados[i] == "Vitoria") {
+      vitorias++;
+    } else if (historicoResultados[i] == "Derrota") {
+      derrotas++;
+    } else {
+      desistencias++;
+    }
+
+    somaTurnos = somaTurnos + historicoTurnos[i];
+  }
+
+  console.log(`
+===== RELATÓRIO =====
+Partidas: ${totalPartidas}
+Vitórias: ${vitorias}
+Derrotas: ${derrotas}
+Desistências: ${desistencias}
+Total de turnos: ${somaTurnos}
+Média de turnos: ${Math.round(somaTurnos / totalPartidas)}`);
+}
+
+// ==========================================================
+// 8) INÍCIO DO PROGRAMA
 // ==========================================================
 
 mostrarAbertura();
