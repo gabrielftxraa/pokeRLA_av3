@@ -97,7 +97,7 @@ function escolherPersonagem() {
   let escolha = Number(prompt(`Escolha o seu personagem: `));
 
   // isNaN() impede com que a condição para string seja válida
-  while (escolha < 1 || escolha > 3 || isNaN(escolha)) {
+  while (escolha < 1 || escolha > 3 || isNaN(escolha) || escolha % 1 != 0) {
     console.log("Herói não identificado, tente novamente: ");
     escolha = Number(prompt(`Escolha o seu personagem: `));
   }
@@ -116,7 +116,7 @@ function escolherAcao(i) {
 
   let golpe = Number(prompt("Escolha a sua ação: "));
 
-  while (golpe < 1 || golpe > qtd + 1 || isNaN(golpe)) {
+  while (golpe < 1 || golpe > qtd + 1 || isNaN(golpe) || golpe % 1 != 0)) {
     console.log("Ação não encontrada, tente novamente: ");
     golpe = Number(prompt("Escolha a sua ação: "));
   }
@@ -280,7 +280,7 @@ function encontrarNPC(fase) {
   let resposta = Number(prompt("VAMOS ACEITAR ESSE DESAFIO ? "));
 
   // resposta inválida (7, "abc") não conta como bem nem mal: pergunta de novo
-  while (resposta < 1 || resposta > 3 || isNaN(resposta)) {
+  while (resposta < 1 || resposta > 3 || isNaN(resposta) || resposta % 1 != 0) {
     console.log("Opção inválida, tente novamente.");
     resposta = Number(prompt("VAMOS ACEITAR ESSE DESAFIO ? "));
   }
