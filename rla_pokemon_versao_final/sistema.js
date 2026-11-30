@@ -1,9 +1,10 @@
-// JOGO POKÉMON NO TERMINAL - VERSÃO FINAL
+// JOGO POKÉMON NO TERMINAL 
 
-// 1) DADOS (Benito)
+// 1) DADOS
 
 let herois = ["Bulbasaur", "Charmander", "Squirtle"];
 let viloes = ["Arbok", "Mewtwo"];
+let viloesMaiusculo = ["ARBOK", "MEWTWO"];
 let tiposH = ["Planta", "Fogo", "Agua"];
 let tiposV = ["Veneno", "Psiquico"];
 let vidasMaxH = [120, 85, 100];
@@ -26,14 +27,15 @@ let danosV = [
   [14, 18],
   [15, 20, 28],
 ];
+// Precisão em PORCENTAGEM (número inteiro de 0 a 100)
 let acertosH = [
-  [0.95, 1, 0.9],
-  [1, 1, 0.8],
-  [0.95, 1, 0.75],
+  [95, 100, 90],
+  [100, 100, 80],
+  [95, 100, 75],
 ];
 let acertosV = [
-  [1, 0.9],
-  [1, 0.95, 0.85],
+  [100, 90],
+  [100, 95, 85],
 ];
 
 let VALOR_CURA = 30;
@@ -47,7 +49,36 @@ let historicoResultados = [];
 let historicoTurnos = [];
 let totalPartidas = 0;
 
-// 2) MENUS (Benito)
+// 2) FUNÇÕES AUXILIARES 
+
+let semente = 12345;
+
+function sortearNumero(limite) {
+  semente = (semente * 75 + 74) % 65537;
+  return semente % limite;
+}
+
+
+function arredondar(x) {
+  let y = x + 0.5;
+  return y - (y % 1);
+}
+
+function lerOpcao(textoPergunta, quantidade, textoErro) {
+  while (true) {
+    let digitado = prompt(textoPergunta);
+
+    for (let i = 0; i < quantidade; i++) {
+      if (digitado == "" + (i + 1)) {
+        return i;
+      }
+    }
+
+    console.log(textoErro);
+  }
+}
+
+// 3) MENUS
 
 function menuPrincipal() {
   let opcao = "";
@@ -94,15 +125,11 @@ function escolherPersonagem() {
     console.log(`${i + 1} - ${herois[i]}`);
   }
 
-  let escolha = Number(prompt(`Escolha o seu personagem: `));
-
-  // isNaN() impede com que a condição para string seja válida
-  while (escolha < 1 || escolha > 3 || isNaN(escolha) || escolha % 1 != 0) {
-    console.log("Herói não identificado, tente novamente: ");
-    escolha = Number(prompt(`Escolha o seu personagem: `));
-  }
-
-  return escolha - 1;
+  return lerOpcao(
+    "Escolha o seu personagem: ",
+    herois.length,
+    "Herói não identificado, tente novamente: ",
+  );
 }
 
 function escolherAcao(i) {
@@ -114,31 +141,23 @@ function escolherAcao(i) {
 
   console.log(`${qtd + 1} - Curar`);
 
-  let golpe = Number(prompt("Escolha a sua ação: "));
-
-  while (golpe < 1 || golpe > qtd + 1 || isNaN(golpe) || golpe % 1 != 0)) {
-    console.log("Ação não encontrada, tente novamente: ");
-    golpe = Number(prompt("Escolha a sua ação: "));
-  }
-
-  return golpe - 1;
+  return lerOpcao(
+    "Escolha a sua ação: ",
+    qtd + 1,
+    "Ação não encontrada, tente novamente: ",
+  );
 }
 
-// i = heroi, fase = vilão (0 = Arbok, 1 = Mewtwo)
-// vidaHeroi e vidaVilao = vida ATUAL, que veio do combate
-// MUDANÇA: ganhou o 5º parâmetro vidaMaxVilao. Se o NPC aumentar a vida
-// do vilão (ex.: 104), o status mostra 104 / 104 e não 104 / 80.
 function mostrarStatus(i, fase, vidaHeroi, vidaVilao, vidaMaxVilao) {
   console.log(`${herois[i]}: ${vidaHeroi} / ${vidasMaxH[i]}`);
   console.log(`${viloes[fase]}: ${vidaVilao} / ${vidaMaxVilao}`);
 }
 
-// Mostra os ataques do herói escolhido (era o "for de teste" do dados.js)
 function mostrarAtaquesHeroi(i) {
   console.log(`Ataques de ${herois[i]}:`);
   for (let j = 0; j < ataquesH[i].length; j++) {
     console.log(
-      `  ${ataquesH[i][j]} - Dano: ${danosH[i][j]} - Precisão: ${acertosH[i][j] * 100}%`,
+      `  ${ataquesH[i][j]} - Dano: ${danosH[i][j]} - Precisão: ${acertosH[i][j]}%`,
     );
   }
 }
@@ -170,21 +189,12 @@ _,-'       '.     |    |  /'.   \\,-'    |   \\  /   |   |    \\  |'.
                                 `);
 }
 
-// ==========================================================
-// 3) COMBATE (Gabriel)
-// Só conta e sorteio: nenhuma destas funções usa prompt/console.log
-// ==========================================================
+// 4) COMBATE (só conta e sorteio)
 
-// Escolhe o ataque da máquina. Recebe a lista de ataques do inimigo
-// e devolve o ÍNDICE sorteado (0 até length - 1).
 function sortearAtaque(ataques) {
-  let sorteio = Math.random();
-  let indice = Math.floor(sorteio * ataques.length);
-  return indice;
+  return sortearNumero(ataques.length);
 }
 
-// Fogo > Planta > Agua > Fogo  ->  dano x 1.5
-// Qualquer outra combinação      ->  dano x 1
 function vantagemDeTipo(tipoAtacante, tipoDefensor) {
   if (tipoAtacante == "Fogo" && tipoDefensor == "Planta") {
     return 1.5;
@@ -197,21 +207,17 @@ function vantagemDeTipo(tipoAtacante, tipoDefensor) {
   }
 }
 
-// Decide se o ataque acertou. Devolve o dano final (0 se errou).
 function calcularDano(danoBase, acerto, tipoAtacante, tipoDefensor) {
-  let sorteio = Math.random();
+  let sorteio = sortearNumero(100);
 
   if (sorteio >= acerto) {
     return 0;
   }
 
   let multiplicador = vantagemDeTipo(tipoAtacante, tipoDefensor);
-  let dano = Math.round(danoBase * multiplicador);
-
-  return dano;
+  return arredondar(danoBase * multiplicador);
 }
 
-// Tira o dano da vida e garante que a vida nunca fica negativa.
 function aplicarDano(vidaAtual, dano) {
   let novaVida = vidaAtual - dano;
 
@@ -222,7 +228,6 @@ function aplicarDano(vidaAtual, dano) {
   return novaVida;
 }
 
-// Recupera vida, mas nunca passa da vida máxima.
 function curar(vidaAtual, vidaMax, valorCura) {
   let novaVida = vidaAtual + valorCura;
 
@@ -233,26 +238,15 @@ function curar(vidaAtual, vidaMax, valorCura) {
   return novaVida;
 }
 
-// Define a vida com que o inimigo ENTRA na batalha.
-// Tratou bem -> vida normal. Tratou mal -> vida + 30%.
 function calcularVidaInimigo(vidaBase, tratouBem) {
   if (tratouBem == true) {
     return vidaBase;
   }
 
-  let vidaAumentada = Math.round(vidaBase * 1.3);
-  return vidaAumentada;
+  return arredondar(vidaBase * 1.3);
 }
 
-// ==========================================================
-// 4) NPC (textos do fluxo.js)
-// fase 0 = Benito (antes do vilão) | fase 1 = Gabriel (antes do boss)
-//
-// Devolve o número da resposta escolhida (já validado):
-//   1 = aceitou com respeito  -> vida normal do inimigo
-//   2 = aceitou com arrogância -> vida +30% (calcularVidaInimigo)
-//   3 = recusou o desafio      -> a jornada acaba
-// ==========================================================
+// 5) NPC
 
 function encontrarNPC(fase) {
   if (fase == 0) {
@@ -277,13 +271,8 @@ function encontrarNPC(fase) {
    `);
   }
 
-  let resposta = Number(prompt("VAMOS ACEITAR ESSE DESAFIO ? "));
-
-  // resposta inválida (7, "abc") não conta como bem nem mal: pergunta de novo
-  while (resposta < 1 || resposta > 3 || isNaN(resposta) || resposta % 1 != 0) {
-    console.log("Opção inválida, tente novamente.");
-    resposta = Number(prompt("VAMOS ACEITAR ESSE DESAFIO ? "));
-  }
+  let resposta =
+    lerOpcao("VAMOS ACEITAR ESSE DESAFIO ? ", 3, "Opção inválida, tente novamente.") + 1;
 
   switch (resposta) {
     case 1:
@@ -324,12 +313,7 @@ function encontrarNPC(fase) {
   return resposta;
 }
 
-// ==========================================================
-// 5) BATALHA
-// Recebe o herói, a fase e a vida com que cada um ENTRA na luta.
-// Devolve [vida final do herói, turnos jogados].
-// Vida final 0 = o jogador perdeu.
-// ==========================================================
+// 6) BATALHA
 
 function batalhar(heroi, fase, vidaInicialHeroi, vidaInicialVilao) {
   let vidaHeroi = vidaInicialHeroi;
@@ -344,31 +328,26 @@ function batalhar(heroi, fase, vidaInicialHeroi, vidaInicialVilao) {
  BATALHA: ${herois[heroi]} VS ${viloes[fase]}
 ==============================`);
 
-  // A batalha continua enquanto OS DOIS estão vivos
   while (vidaHeroi > 0 && vidaVilao > 0) {
     console.log(`
 --- Turno ${turno} ---`);
     mostrarStatus(heroi, fase, vidaHeroi, vidaVilao, vidaMaxVilao);
     console.log(`Curas restantes: ${curasRestantes}`);
 
-    // ---------- turno do jogador ----------
     let acao = escolherAcao(heroi);
 
-    // Sem curas: avisa e pergunta de novo (não gasta o turno)
     while (acao == qtdAtaques && curasRestantes == 0) {
       console.log("Você não tem mais curas nesta batalha! Escolha outra ação.");
       acao = escolherAcao(heroi);
     }
 
     if (acao == qtdAtaques) {
-      // Curar
       vidaHeroi = curar(vidaHeroi, vidasMaxH[heroi], VALOR_CURA);
       curasRestantes = curasRestantes - 1;
       console.log(
         `${herois[heroi]} se curou! Vida: ${vidaHeroi} / ${vidasMaxH[heroi]}`,
       );
     } else {
-      // Atacar
       let dano = calcularDano(
         danosH[heroi][acao],
         acertosH[heroi][acao],
@@ -391,8 +370,6 @@ function batalhar(heroi, fase, vidaInicialHeroi, vidaInicialVilao) {
       }
     }
 
-    // ---------- turno do inimigo ----------
-    // Só ataca se ainda estiver vivo
     if (vidaVilao > 0) {
       let k = sortearAtaque(ataquesV[fase]);
       let danoV = calcularDano(
@@ -415,7 +392,6 @@ function batalhar(heroi, fase, vidaInicialHeroi, vidaInicialVilao) {
     turno = turno + 1;
   }
 
-  // Fora do laço: descobre quem venceu
   if (vidaHeroi > 0) {
     console.log(`\n${viloes[fase]} foi derrotado!`);
   } else {
@@ -425,10 +401,7 @@ function batalhar(heroi, fase, vidaInicialHeroi, vidaInicialVilao) {
   return [vidaHeroi, turno - 1];
 }
 
-
-// ==========================================================
-// 6) JOGO COMPLETO (uma partida, do início ao fim)
-// ==========================================================
+// 7) JOGO COMPLETO (uma partida, do início ao fim)
 
 function jogar() {
   console.log("VAMOS COMEÇAR SUA JORNADA!");
@@ -439,11 +412,10 @@ function jogar() {
   console.log(`Você escolheu: ${herois[heroi]}`);
   mostrarAtaquesHeroi(heroi);
 
-  // Vida cheia no começo de cada partida
   let vidaHeroi = vidasMaxH[heroi];
   let turnos = 0;
 
-  // ---------- FASE 0: Benito + vilão (Arbok) ----------
+  // FASE 0: Benito + vilão (Arbok) 
   let resposta1 = encontrarNPC(0);
 
   if (resposta1 == 3) {
@@ -472,13 +444,12 @@ function jogar() {
     return;
   }
 
-  // Venceu o vilão: recupera um pouco de vida e segue
   vidaHeroi = curar(vidaHeroi, vidasMaxH[heroi], RECUPERACAO_ENTRE_BATALHAS);
   console.log(
     `\nVocê descansou e recuperou vida: ${vidaHeroi} / ${vidasMaxH[heroi]}`,
   );
 
-  // ---------- FASE 1: Gabriel + boss (Mewtwo) ----------
+  //FASE 1: Gabriel + boss (Mewtwo)
   let resposta2 = encontrarNPC(1);
 
   if (resposta2 == 3) {
@@ -509,15 +480,13 @@ function jogar() {
 
   console.log(`
 =========================================
-   PARABÉNS! VOCÊ DERROTOU ${viloes[1].toUpperCase()}!
+   PARABÉNS! VOCÊ DERROTOU ${viloesMaiusculo[1]}!
    Os Pokémon da caverna estão livres graças a você.
 =========================================`);
   registrarPartida(nome, heroi, "Vitoria", turnos);
 }
 
-// ==========================================================
-// 7) HISTÓRICO DE PARTIDAS
-// ==========================================================
+// 8) HISTÓRICO DE PARTIDAS
 
 function lerNome() {
   let nome = prompt("Nome do jogador: ");
@@ -553,14 +522,11 @@ function mostrarHistorico() {
 function escolherPartida() {
   mostrarHistorico();
 
-  let numero = Number(prompt("Número da partida: "));
-
-  while (isNaN(numero) || numero < 1 || numero > totalPartidas || numero % 1 != 0) {
-    console.log("Partida não encontrada, tente novamente.");
-    numero = Number(prompt("Número da partida: "));
-  }
-
-  return numero - 1;
+  return lerOpcao(
+    "Número da partida: ",
+    totalPartidas,
+    "Partida não encontrada, tente novamente.",
+  );
 }
 
 function renomearJogador() {
@@ -582,7 +548,6 @@ function removerPartida() {
 
   let indice = escolherPartida();
 
-  // Puxa cada partida seguinte uma posição para trás
   for (let i = indice; i < totalPartidas - 1; i++) {
     historicoNomes[i] = historicoNomes[i + 1];
     historicoHerois[i] = historicoHerois[i + 1];
@@ -624,12 +589,10 @@ Vitórias: ${vitorias}
 Derrotas: ${derrotas}
 Desistências: ${desistencias}
 Total de turnos: ${somaTurnos}
-Média de turnos: ${Math.round(somaTurnos / totalPartidas)}`);
+Média de turnos: ${arredondar(somaTurnos / totalPartidas)}`);
 }
 
-// ==========================================================
-// 8) INÍCIO DO PROGRAMA
-// ==========================================================
+// 9) INÍCIO DO PROGRAMA
 
 mostrarAbertura();
 menuPrincipal();
