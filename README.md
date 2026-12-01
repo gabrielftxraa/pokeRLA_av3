@@ -13,7 +13,7 @@ _,-'       `.     |    |  /`.   \,-'    |   \  /   |   |    \  |`.
                                 `'                            '-._|
 ```
 
-`obs: arte ASCII retirada do site: https://www.asciiart.eu/ `
+`obs: arte ASCII retirada do site: `https://www.asciiart.eu
 
 # Jogo Pokémon no Terminal (AV3 de RLA)
 
